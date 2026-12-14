@@ -216,6 +216,9 @@ def sherlock(
 
     # Limit number of workers to 20.
     # This is probably vastly overkill.
+    if not site_data:
+        return {}
+
     if len(site_data) >= 20:
         max_workers = 20
     else:
@@ -291,8 +294,14 @@ def sherlock(
                 # from where the user profile normally can be found.
                 url_probe = interpolate_string(url_probe, username)
 
+            error_types = (
+                [net_info["errorType"]]
+                if isinstance(net_info["errorType"], str)
+                else net_info["errorType"]
+            )
+
             if request is None:
-                if net_info["errorType"] == "status_code":
+                if error_types == ["status_code"]:
                     # In most cases when we are detecting by status code,
                     # it is not necessary to get the entire body:  we can
                     # detect fine with just the HEAD response.
@@ -303,7 +312,7 @@ def sherlock(
                     # not respond properly unless we request the whole page.
                     request = session.get
 
-            if net_info["errorType"] == "response_url":
+            if "response_url" in error_types:
                 # Site forwards request to a different URL if username not
                 # found.  Disallow the redirect so we can capture the
                 # http status from the original URL request.
